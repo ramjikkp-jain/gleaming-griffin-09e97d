@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EG Exam — Examiner Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --bg:#0a0e1a;--surface:#111827;--card:#1a2235;--border:#1e3a5f;
+    --accent:#00c2ff;--green:#00e5a0;--red:#ff4757;--yellow:#ffd32a;
+    --text:#e8f4fd;--muted:#6b8caa;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Nunito',sans-serif;min-height:100vh;}
+  body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 10% 10%,rgba(0,194,255,0.04),transparent 55%);pointer-events:none;}
+
+  /* TOP BAR */
+  .top-bar{background:rgba(10,14,26,0.97);border-bottom:1px solid var(--border);padding:14px 32px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;backdrop-filter:blur(12px);}
+  .brand{font-family:'Rajdhani',sans-serif;font-size:1.3rem;font-weight:700;color:var(--accent);letter-spacing:3px;}
+  .brand span{color:var(--muted);font-size:0.8rem;font-weight:400;margin-left:10px;letter-spacing:1px;}
+  .top-actions{display:flex;gap:12px;align-items:center;}
+  .btn{border:none;border-radius:8px;padding:9px 20px;font-family:'Rajdhani',sans-serif;font-size:0.9rem;font-weight:700;letter-spacing:1.5px;cursor:pointer;transition:all 0.2s;text-transform:uppercase;}
+  .btn-csv{background:linear-gradient(135deg,var(--green),#00a070);color:#0a1a0f;}
+  .btn-csv:hover{box-shadow:0 4px 20px rgba(0,229,160,0.3);}
+  .btn-clear{background:rgba(255,71,87,0.15);color:var(--red);border:1px solid rgba(255,71,87,0.3);}
+  .btn-clear:hover{background:rgba(255,71,87,0.25);}
+  .btn-refresh{background:rgba(0,194,255,0.1);color:var(--accent);border:1px solid rgba(0,194,255,0.25);}
+  .btn-refresh:hover{background:rgba(0,194,255,0.2);}
+
+  /* MAIN */
+  .main{padding:32px;}
+
+  /* STATS ROW */
+  .stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:32px;}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center;}
+  .stat-card .val{font-family:'Share Tech Mono',monospace;font-size:2rem;}
+  .stat-card .lbl{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px;}
+  .stat-card.blue .val{color:var(--accent);}
+  .stat-card.green .val{color:var(--green);}
+  .stat-card.red .val{color:var(--red);}
+  .stat-card.yellow .val{color:var(--yellow);}
+
+  /* SECTION TITLE */
+  .section-title{font-family:'Rajdhani',sans-serif;font-size:1.1rem;font-weight:700;letter-spacing:2px;color:var(--accent);text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:10px;}
+  .section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+  /* TABLE WRAPPER */
+  .table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border);margin-bottom:40px;}
+  table{width:100%;border-collapse:collapse;font-size:0.82rem;}
+  thead th{background:var(--surface);padding:12px 16px;text-align:left;font-family:'Share Tech Mono',monospace;font-size:0.75rem;letter-spacing:1px;color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0;}
+  thead th:first-child{min-width:320px;}
+  thead th.stu-col{min-width:140px;text-align:center;}
+  thead th.ans-col{min-width:180px;}
+  tbody tr:hover td{background:rgba(0,194,255,0.03);}
+  tbody td{padding:11px 16px;border-bottom:1px solid rgba(30,58,95,0.5);vertical-align:middle;}
+  tbody td:first-child{color:var(--text);}
+  tbody td.ans-cell{font-family:'Share Tech Mono',monospace;font-size:0.78rem;color:var(--green);}
+  tbody td.score-cell{text-align:center;font-family:'Share Tech Mono',monospace;font-weight:700;}
+  tbody td.score-cell.correct{color:var(--green);}
+  tbody td.score-cell.wrong{color:var(--red);}
+  tbody td.score-cell.skip{color:var(--muted);}
+  tfoot td{padding:12px 16px;font-family:'Share Tech Mono',monospace;font-weight:700;background:rgba(0,194,255,0.06);border-top:2px solid var(--accent);}
+  tfoot td:first-child{color:var(--accent);letter-spacing:1px;}
+  tfoot td.total-cell{text-align:center;font-size:1rem;color:var(--yellow);}
+  tfoot td.ans-cell{color:transparent;}
+
+  /* STUDENT LIST */
+  .stu-list-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border);margin-bottom:40px;}
+  .stu-list-wrap table thead th{min-width:100px;}
+
+  /* EMPTY STATE */
+  .empty{text-align:center;padding:80px 20px;color:var(--muted);}
+  .empty .ico{font-size:3rem;margin-bottom:16px;}
+  .empty p{font-size:0.9rem;line-height:1.7;}
+
+  /* TERM BADGE */
+  .badge{display:inline-block;font-size:0.7rem;font-family:'Share Tech Mono',monospace;padding:2px 8px;border-radius:99px;border:1px solid;vertical-align:middle;margin-left:6px;}
+  .badge.term{color:var(--red);border-color:var(--red);background:rgba(255,71,87,0.1);}
+  .badge.ok{color:var(--green);border-color:var(--green);background:rgba(0,229,160,0.08);}
+
+  .q-num{color:var(--muted);font-family:'Share Tech Mono',monospace;margin-right:8px;font-size:0.75rem;}
+  .q-type-tag{font-family:'Share Tech Mono',monospace;font-size:0.68rem;padding:2px 6px;border-radius:4px;margin-left:6px;}
+  .q-type-tag.complex{color:var(--yellow);background:rgba(255,211,42,0.08);border:1px solid rgba(255,211,42,0.25);}
+  .q-type-tag.simple{color:var(--green);background:rgba(0,229,160,0.06);border:1px solid rgba(0,229,160,0.2);}
+
+  @media(max-width:600px){.main{padding:16px;}.stats-row{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="brand">EG EXAM <span>EXAMINER PORTAL</span></div>
+  <div class="top-actions">
+    <button class="btn btn-refresh" onclick="loadData()">↻ REFRESH</button>
+    <button class="btn btn-csv" onclick="downloadCSV()">⬇ DOWNLOAD CSV</button>
+    <button class="btn btn-clear" onclick="clearData()">⚠ CLEAR ALL DATA</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="stats-row" id="statsRow">
+    <div class="stat-card blue"><div class="val" id="statTotal">0</div><div class="lbl">Total Attempts</div></div>
+    <div class="stat-card green"><div class="val" id="statCompleted">0</div><div class="lbl">Completed</div></div>
+    <div class="stat-card red"><div class="val" id="statTerminated">0</div><div class="lbl">Terminated</div></div>
+    <div class="stat-card yellow"><div class="val" id="statAvgScore">—</div><div class="lbl">Avg Score</div></div>
+  </div>
+
+  <!-- STUDENT SUMMARY TABLE -->
+  <div class="section-title">Student Summary</div>
+  <div class="stu-list-wrap" id="stuListWrap"></div>
+
+  <!-- QUESTION × STUDENT MATRIX -->
+  <div class="section-title">Question × Student Score Matrix</div>
+  <div class="table-wrap" id="matrixWrap"></div>
+</div>
+
+<script>
+// ── Original question bank (in fixed order for matrix rows) ──
+const QUESTIONS = [
+  {id:1,text:"Which pencil grade is used for drawing visible outlines?",correctAns:"HB",type:"simple",marks:1},
+  {id:2,text:"Full form of BIS in engineering drawing standards?",correctAns:"Bureau of Indian Standards",type:"simple",marks:1},
+  {id:3,text:"A T-square is primarily used to draw _____ lines.",correctAns:"Horizontal",type:"simple",marks:1},
+  {id:4,text:"Which A-series sheet has dimensions 594 × 841 mm?",correctAns:"A1",type:"simple",marks:1},
+  {id:5,text:"In unidirectional dimensioning, all numerals are read from:",correctAns:"Bottom of the drawing sheet",type:"simple",marks:1},
+  {id:6,text:"A plain scale can represent a maximum of _____ units.",correctAns:"Two",type:"simple",marks:1},
+  {id:7,text:"A diagonal scale is used to read up to _____ units simultaneously.",correctAns:"Three",type:"complex",marks:2},
+  {id:8,text:"RF of a 5 m road drawn as 10 cm on paper?",correctAns:"1/50",type:"complex",marks:2},
+  {id:9,text:"Vernier scale is used when measurements require accuracy up to:",correctAns:"A fraction of the smallest division of the main scale",type:"complex",marks:2},
+  {id:10,text:"Single-stroke lettering in engineering drawing means:",correctAns:"Letters of uniform thickness drawn with a consistent stroke width",type:"simple",marks:1},
+  {id:11,text:"Recommended height-to-width ratio for capital letters (BIS)?",correctAns:"7:5",type:"complex",marks:2},
+  {id:12,text:"Point in 3rd quadrant — front view _____ XY, top view _____ XY.",correctAns:"Below, Below",type:"complex",marks:2},
+  {id:13,text:"In first angle projection, the object is placed in which quadrant?",correctAns:"First",type:"simple",marks:1},
+  {id:14,text:"Reference line separating HP and VP is called:",correctAns:"XY line",type:"simple",marks:1},
+  {id:15,text:"A line parallel to HP and perpendicular to VP — true length in which view?",correctAns:"Top view",type:"complex",marks:2},
+  {id:16,text:"Trace of a line on the Horizontal Plane is called:",correctAns:"Horizontal Trace (HT)",type:"simple",marks:1},
+  {id:17,text:"Line inclined at 30° to HP and parallel to VP — front view angle with XY?",correctAns:"30°",type:"complex",marks:2},
+  {id:18,text:"Circular plane inclined to VP and parallel to HP — front view appears as:",correctAns:"Line",type:"complex",marks:2},
+  {id:19,text:"Square plane perpendicular to both HP and VP — appears as in both views:",correctAns:"Line",type:"complex",marks:2},
+  {id:20,text:"Regular hexagon parallel to HP — true shape visible in which view?",correctAns:"Top view",type:"simple",marks:1},
+  {id:21,text:"Cylinder with axis perpendicular to HP — top view appears as:",correctAns:"Circle",type:"simple",marks:1},
+  {id:22,text:"Pentagonal prism on base, axis ⊥ HP — rectangular faces visible in front view?",correctAns:"3",type:"complex",marks:2},
+  {id:23,text:"Cone's axis inclined to HP and parallel to VP — front view appears as:",correctAns:"An inclined triangle",type:"complex",marks:2},
+  {id:24,text:"Square pyramid, base on HP, apex up — top view shows:",correctAns:"Base square with lines joining all corners to the center",type:"simple",marks:1},
+  {id:25,text:"Cylinder cut parallel to its axis — true shape of section?",correctAns:"Rectangle",type:"simple",marks:1},
+  {id:26,text:"Cone cut by plane parallel to one of its generators — section is:",correctAns:"Parabola",type:"complex",marks:2},
+  {id:27,text:"Sectioned area in engineering drawing is represented by:",correctAns:"Hatching lines at 45°",type:"simple",marks:1},
+  {id:28,text:"CAD command to remove unwanted portions of a line to a boundary?",correctAns:"TRIM",type:"simple",marks:1},
+  {id:29,text:"Absolute coordinates in CAD are measured from:",correctAns:"The origin (0,0)",type:"simple",marks:1},
+  {id:30,text:"CollabCAD was developed by:",correctAns:"NIC (National Informatics Centre)",type:"complex",marks:2},
+];
+
+const MAX_SCORE = QUESTIONS.reduce((a,q)=>a+q.marks,0);
+
+function loadData(){
+  const results = JSON.parse(localStorage.getItem('eg_results')||'[]');
+  renderStats(results);
+  renderStudentSummary(results);
+  renderMatrix(results);
+}
+
+function renderStats(results){
+  const completed = results.filter(r=>!r.terminated).length;
+  const terminated = results.filter(r=>r.terminated).length;
+  const avg = results.length ? (results.reduce((a,r)=>a+r.score,0)/results.length).toFixed(2) : '—';
+  document.getElementById('statTotal').textContent=results.length;
+  document.getElementById('statCompleted').textContent=completed;
+  document.getElementById('statTerminated').textContent=terminated;
+  document.getElementById('statAvgScore').textContent=avg;
+}
+
+function renderStudentSummary(results){
+  const wrap = document.getElementById('stuListWrap');
+  if(!results.length){
+    wrap.innerHTML='<div class="empty"><div class="ico">📭</div><p>No exam attempts yet.<br/>Results will appear here once students complete the exam.</p></div>';
+    return;
+  }
+  let html=`<table><thead><tr>
+    <th>#</th><th>Name</th><th>USN</th><th>Email</th>
+    <th>Score / ${MAX_SCORE}</th><th>Correct</th><th>Wrong</th><th>Skipped</th><th>Status</th><th>Timestamp</th>
+  </tr></thead><tbody>`;
+  results.forEach((r,i)=>{
+    const ts = new Date(r.timestamp).toLocaleString('en-IN');
+    const badge = r.terminated
+      ? '<span class="badge term">TERMINATED</span>'
+      : '<span class="badge ok">COMPLETED</span>';
+    html+=`<tr>
+      <td style="color:var(--muted);font-family:'Share Tech Mono',monospace">${i+1}</td>
+      <td>${escHtml(r.name)}</td>
+      <td style="font-family:'Share Tech Mono',monospace;color:var(--accent)">${escHtml(r.usn)}</td>
+      <td style="color:var(--muted);font-size:0.78rem">${escHtml(r.email)}</td>
+      <td style="font-family:'Share Tech Mono',monospace;font-weight:700;color:var(--yellow)">${r.score.toFixed(2)}</td>
+      <td style="color:var(--green);text-align:center">${r.correct}</td>
+      <td style="color:var(--red);text-align:center">${r.wrong}</td>
+      <td style="color:var(--muted);text-align:center">${r.skipped}</td>
+      <td>${badge}</td>
+      <td style="font-size:0.75rem;color:var(--muted);white-space:nowrap">${ts}</td>
+    </tr>`;
+  });
+  html+='</tbody></table>';
+  wrap.innerHTML=html;
+}
+
+function renderMatrix(results){
+  const wrap = document.getElementById('matrixWrap');
+  if(!results.length){wrap.innerHTML='';return;}
+
+  // Build answer lookup: results[i].answers is array of {qid, result, chosen, correctAns}
+  // We index by qid
+  function getStudentAnswerForQ(result, qid){
+    if(!result.answers) return null;
+    return result.answers.find(a=>a.qid===qid)||null;
+  }
+  function getScoreContrib(ans, q){
+    if(!ans||ans.result==='skipped') return null; // skipped
+    if(ans.result==='correct') return q.marks;
+    if(ans.result==='wrong') return -0.25;
+    return null;
+  }
+
+  let html=`<table><thead><tr>
+    <th>Question</th>
+    <th class="ans-col">Correct Answer</th>`;
+  results.forEach(r=>{
+    html+=`<th class="stu-col">${escHtml(r.usn)}<br/><span style="font-weight:400;color:var(--muted);font-size:0.7rem">${escHtml(r.name)}</span></th>`;
+  });
+  html+=`</tr></thead><tbody>`;
+
+  QUESTIONS.forEach((q,qi)=>{
+    html+=`<tr><td>
+      <span class="q-num">Q${qi+1}</span>${escHtml(q.text)}
+      <span class="q-type-tag ${q.type}">${q.type} +${q.marks}</span>
+    </td>
+    <td class="ans-cell">${escHtml(q.correctAns)}</td>`;
+    results.forEach(r=>{
+      const ans = getStudentAnswerForQ(r, q.id);
+      const contrib = getScoreContrib(ans, q);
+      if(contrib===null){
+        // skipped or no data
+        html+=`<td class="score-cell skip">—</td>`;
+      } else if(contrib>0){
+        html+=`<td class="score-cell correct">+${contrib}</td>`;
+      } else {
+        html+=`<td class="score-cell wrong">${contrib}</td>`;
+      }
+    });
+    html+=`</tr>`;
+  });
+
+  html+=`</tbody><tfoot><tr>
+    <td>TOTAL SCORE</td>
+    <td class="ans-cell" style="color:transparent">—</td>`;
+  results.forEach(r=>{
+    html+=`<td class="total-cell">${r.score.toFixed(2)}<br/><span style="font-size:0.7rem;color:var(--muted)">/ ${MAX_SCORE}</span></td>`;
+  });
+  html+=`</tr></tfoot></table>`;
+  wrap.innerHTML=html;
+}
+
+// ── CSV DOWNLOAD ──
+function downloadCSV(){
+  const results = JSON.parse(localStorage.getItem('eg_results')||'[]');
+  if(!results.length){alert('No data to export yet.');return;}
+
+  function getStudentAnswerForQ(result, qid){
+    if(!result.answers) return null;
+    return result.answers.find(a=>a.qid===qid)||null;
+  }
+  function getScoreContrib(ans, q){
+    if(!ans||ans.result==='skipped') return '';
+    if(ans.result==='correct') return q.marks;
+    if(ans.result==='wrong') return -0.25;
+    return '';
+  }
+
+  const rows=[];
+  // Header row 1: labels
+  const h1=['Question','Correct Answer'];
+  results.forEach(r=>h1.push(`${r.usn} (${r.name})`));
+  rows.push(h1);
+
+  // Header row 2: metadata
+  const h2=['','Status'];
+  results.forEach(r=>h2.push(r.terminated?'TERMINATED':'COMPLETED'));
+  rows.push(h2);
+
+  // One row per question
+  QUESTIONS.forEach((q,qi)=>{
+    const row=[`Q${qi+1}: ${q.text}`, q.correctAns];
+    results.forEach(r=>{
+      const ans = getStudentAnswerForQ(r, q.id);
+      row.push(getScoreContrib(ans,q));
+    });
+    rows.push(row);
+  });
+
+  // Total score row
+  const totRow=['TOTAL SCORE',''];
+  results.forEach(r=>totRow.push(r.score.toFixed(2)));
+  rows.push(totRow);
+
+  // Max possible
+  const maxRow=[`MAX POSSIBLE SCORE: ${MAX_SCORE}`,''];
+  results.forEach(()=>maxRow.push(''));
+  rows.push(maxRow);
+
+  // Student info block
+  rows.push([]);
+  rows.push(['--- STUDENT DETAILS ---']);
+  rows.push(['USN','Name','Email','Score','Correct','Wrong','Skipped','Status','Timestamp']);
+  results.forEach(r=>{
+    rows.push([r.usn,r.name,r.email,r.score.toFixed(2),r.correct,r.wrong,r.skipped,r.terminated?'TERMINATED':'COMPLETED',r.timestamp]);
+  });
+
+  const csv=rows.map(r=>r.map(cell=>`"${String(cell).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=`EG_Exam_Results_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function clearData(){
+  if(confirm('⚠ This will PERMANENTLY delete ALL student exam data. Are you sure?')){
+    if(confirm('Last warning: All results will be lost. Continue?')){
+      localStorage.removeItem('eg_results');
+      loadData();
+    }
+  }
+}
+
+function escHtml(str){
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+loadData();
+</script>
+</body>
+</html>

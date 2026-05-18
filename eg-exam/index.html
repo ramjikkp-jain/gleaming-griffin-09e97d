@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Engineering Graphics — Online Examination</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --card: #1a2235;
+    --border: #1e3a5f;
+    --accent: #00c2ff;
+    --accent2: #ff6b35;
+    --green: #00e5a0;
+    --red: #ff4757;
+    --yellow: #ffd32a;
+    --text: #e8f4fd;
+    --muted: #6b8caa;
+    --radius: 12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Nunito',sans-serif;min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;background:radial-gradient(ellipse at 20% 20%,rgba(0,194,255,0.04) 0%,transparent 60%),radial-gradient(ellipse at 80% 80%,rgba(255,107,53,0.04) 0%,transparent 60%);pointer-events:none;z-index:0;}
+
+  /* ── SCREEN MANAGER ── */
+  .screen{display:none;position:relative;z-index:1;}
+  .screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;}
+
+  /* ── HEADER BAR ── */
+  .top-bar{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(10,14,26,0.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;}
+  .top-bar .brand{font-family:'Rajdhani',sans-serif;font-size:1.2rem;font-weight:700;color:var(--accent);letter-spacing:2px;}
+  .top-bar .exam-info{font-family:'Share Tech Mono',monospace;font-size:0.8rem;color:var(--muted);}
+
+  /* ── REGISTER SCREEN ── */
+  .register-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:48px 40px;max-width:520px;width:100%;box-shadow:0 0 60px rgba(0,194,255,0.06);}
+  .register-card h1{font-family:'Rajdhani',sans-serif;font-size:2rem;font-weight:700;color:var(--accent);letter-spacing:2px;margin-bottom:4px;}
+  .register-card .subtitle{color:var(--muted);font-size:0.9rem;margin-bottom:32px;line-height:1.6;}
+  .field{margin-bottom:20px;}
+  .field label{display:block;font-size:0.82rem;font-weight:600;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;}
+  .field input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 16px;color:var(--text);font-family:'Nunito',sans-serif;font-size:0.95rem;outline:none;transition:border-color 0.2s;}
+  .field input:focus{border-color:var(--accent);}
+  .field input::placeholder{color:var(--muted);}
+  .rules-box{background:rgba(255,107,53,0.08);border:1px solid rgba(255,107,53,0.25);border-radius:10px;padding:16px 20px;margin-bottom:28px;}
+  .rules-box h3{color:var(--accent2);font-size:0.85rem;font-weight:700;letter-spacing:1px;margin-bottom:10px;text-transform:uppercase;}
+  .rules-box ul{list-style:none;padding:0;}
+  .rules-box ul li{font-size:0.83rem;color:#c0d0e0;padding:3px 0;padding-left:16px;position:relative;}
+  .rules-box ul li::before{content:'▸';position:absolute;left:0;color:var(--accent2);}
+  .consent-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:24px;}
+  .consent-row input[type=checkbox]{width:18px;height:18px;margin-top:2px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;}
+  .consent-row label{font-size:0.83rem;color:var(--muted);line-height:1.5;cursor:pointer;}
+  .btn-primary{width:100%;background:linear-gradient(135deg,var(--accent),#0077cc);border:none;border-radius:10px;padding:14px;color:#fff;font-family:'Rajdhani',sans-serif;font-size:1.1rem;font-weight:700;letter-spacing:2px;cursor:pointer;transition:all 0.2s;text-transform:uppercase;}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 30px rgba(0,194,255,0.3);}
+  .btn-primary:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+
+  /* ── INSTRUCTIONS SCREEN ── */
+  .inst-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:48px 40px;max-width:600px;width:100%;}
+  .inst-card h2{font-family:'Rajdhani',sans-serif;font-size:1.8rem;color:var(--accent);letter-spacing:2px;margin-bottom:24px;}
+  .inst-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:28px;}
+  .inst-item{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;text-align:center;}
+  .inst-item .val{font-family:'Share Tech Mono',monospace;font-size:1.6rem;color:var(--accent);font-weight:700;}
+  .inst-item .lbl{font-size:0.75rem;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:1px;}
+  .warn-banner{background:rgba(255,71,87,0.1);border:1px solid rgba(255,71,87,0.3);border-radius:10px;padding:14px 18px;margin-bottom:28px;font-size:0.85rem;color:#ffb3bb;line-height:1.6;}
+  .warn-banner strong{color:var(--red);}
+  .btn-start{background:linear-gradient(135deg,var(--green),#00a070);border:none;border-radius:10px;padding:14px 40px;color:#0a1a0f;font-family:'Rajdhani',sans-serif;font-size:1.1rem;font-weight:700;letter-spacing:2px;cursor:pointer;transition:all 0.2s;text-transform:uppercase;}
+  .btn-start:hover{transform:translateY(-1px);box-shadow:0 8px 30px rgba(0,229,160,0.3);}
+
+  /* ── EXAM SCREEN ── */
+  #examScreen{padding-top:80px;}
+  .exam-wrapper{max-width:750px;width:100%;padding:0 16px;}
+  .progress-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+  .q-counter{font-family:'Share Tech Mono',monospace;font-size:0.9rem;color:var(--muted);}
+  .q-counter span{color:var(--accent);font-size:1.1rem;}
+  .score-live{font-family:'Share Tech Mono',monospace;font-size:0.85rem;color:var(--muted);}
+  .score-live span{color:var(--green);}
+  .progress-bar-wrap{height:4px;background:var(--surface);border-radius:99px;margin-bottom:28px;overflow:hidden;}
+  .progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));border-radius:99px;transition:width 0.4s ease;}
+
+  /* TIMER */
+  .timer-wrap{display:flex;align-items:center;justify-content:center;margin-bottom:24px;}
+  .timer-ring{position:relative;width:80px;height:80px;}
+  .timer-ring svg{transform:rotate(-90deg);}
+  .timer-ring circle.bg{fill:none;stroke:var(--surface);stroke-width:6;}
+  .timer-ring circle.progress{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;stroke-dasharray:220;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear,stroke 0.5s;}
+  .timer-num{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:'Share Tech Mono',monospace;font-size:1.4rem;color:var(--text);}
+
+  /* QUESTION CARD */
+  .q-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:32px;margin-bottom:24px;box-shadow:0 0 40px rgba(0,194,255,0.04);}
+  .q-meta{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+  .q-badge{font-family:'Share Tech Mono',monospace;font-size:0.75rem;padding:4px 10px;border-radius:99px;border:1px solid;}
+  .q-badge.simple{color:var(--green);border-color:var(--green);background:rgba(0,229,160,0.08);}
+  .q-badge.complex{color:var(--yellow);border-color:var(--yellow);background:rgba(255,211,42,0.08);}
+  .q-marks{font-size:0.78rem;color:var(--muted);}
+  .q-text{font-size:1.05rem;line-height:1.7;color:var(--text);margin-bottom:24px;}
+  .options-list{display:flex;flex-direction:column;gap:12px;}
+  .option-btn{background:var(--surface);border:1.5px solid var(--border);border-radius:10px;padding:14px 18px;text-align:left;color:var(--text);font-family:'Nunito',sans-serif;font-size:0.95rem;cursor:pointer;transition:all 0.18s;display:flex;align-items:center;gap:14px;}
+  .option-btn:hover{border-color:var(--accent);background:rgba(0,194,255,0.06);}
+  .option-btn.selected{border-color:var(--accent);background:rgba(0,194,255,0.12);color:var(--accent);}
+  .option-btn .opt-label{width:28px;height:28px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-family:'Share Tech Mono',monospace;font-size:0.8rem;flex-shrink:0;}
+  .btn-next{background:linear-gradient(135deg,var(--accent),#0077cc);border:none;border-radius:10px;padding:13px 36px;color:#fff;font-family:'Rajdhani',sans-serif;font-size:1rem;font-weight:700;letter-spacing:2px;cursor:pointer;transition:all 0.2s;text-transform:uppercase;width:100%;}
+  .btn-next:disabled{opacity:0.35;cursor:not-allowed;}
+  .btn-next:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(0,194,255,0.3);}
+  .negative-note{text-align:center;font-size:0.78rem;color:var(--muted);margin-top:12px;}
+
+  /* ── RESULT SCREEN ── */
+  .result-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:48px 40px;max-width:520px;width:100%;text-align:center;}
+  .result-card h2{font-family:'Rajdhani',sans-serif;font-size:2rem;color:var(--accent);letter-spacing:2px;margin-bottom:8px;}
+  .result-score{font-family:'Share Tech Mono',monospace;font-size:4rem;color:var(--green);margin:24px 0;line-height:1;}
+  .result-score .max{font-size:1.5rem;color:var(--muted);}
+  .result-breakdown{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:24px 0;}
+  .rb-item{background:var(--surface);border-radius:10px;padding:14px;border:1px solid var(--border);}
+  .rb-item .rv{font-family:'Share Tech Mono',monospace;font-size:1.3rem;}
+  .rb-item .rl{font-size:0.72rem;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:1px;}
+  .rb-item.correct .rv{color:var(--green);}
+  .rb-item.wrong .rv{color:var(--red);}
+  .rb-item.skip .rv{color:var(--yellow);}
+  .result-msg{font-size:0.9rem;color:var(--muted);line-height:1.6;}
+
+  /* ── TERMINATED SCREEN ── */
+  .term-card{background:var(--card);border:2px solid var(--red);border-radius:20px;padding:48px 40px;max-width:480px;width:100%;text-align:center;}
+  .term-card h2{font-family:'Rajdhani',sans-serif;font-size:2rem;color:var(--red);letter-spacing:2px;margin-bottom:16px;}
+  .term-icon{font-size:4rem;margin-bottom:16px;}
+  .term-card p{color:var(--muted);line-height:1.7;font-size:0.9rem;}
+
+  /* ── ADMIN LINK ── */
+  .admin-float{position:fixed;bottom:20px;right:20px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 14px;font-size:0.75rem;color:var(--muted);text-decoration:none;z-index:200;transition:border-color 0.2s;}
+  .admin-float:hover{border-color:var(--accent);color:var(--accent);}
+
+  @media(max-width:580px){
+    .register-card,.inst-card,.result-card{padding:28px 20px;}
+    .inst-grid{grid-template-columns:1fr 1fr;}
+    .q-card{padding:20px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- REGISTER -->
+<div class="screen active" id="registerScreen">
+  <div class="register-card">
+    <h1>EG EXAM</h1>
+    <p class="subtitle">Engineering Graphics · Online Proctored Assessment<br/>Read all instructions carefully before proceeding.</p>
+    <div class="field"><label>Full Name</label><input type="text" id="stuName" placeholder="e.g. Ravi Kumar"/></div>
+    <div class="field"><label>USN Number</label><input type="text" id="stuUSN" placeholder="e.g. 1VB22CS001"/></div>
+    <div class="field"><label>Official Email ID</label><input type="email" id="stuEmail" placeholder="usn@college.edu.in"/></div>
+    <div class="rules-box">
+      <h3>⚠ Exam Rules</h3>
+      <ul>
+        <li>30 questions — shuffled uniquely for you</li>
+        <li>30 seconds per question (auto-submits on timeout)</li>
+        <li>+1 mark (simple) / +2 marks (complex) for correct</li>
+        <li>−0.25 marks for every wrong answer</li>
+        <li>You CANNOT go back to a previous question</li>
+        <li><strong>Switching tabs/windows = PERMANENT termination</strong></li>
+        <li>Exam cannot be retaken once terminated</li>
+      </ul>
+    </div>
+    <div class="consent-row">
+      <input type="checkbox" id="consent"/>
+      <label for="consent">I have read and agree to all the exam rules. I understand that switching browser tabs will permanently terminate my exam.</label>
+    </div>
+    <button class="btn-primary" id="btnRegister" disabled>BEGIN REGISTRATION →</button>
+  </div>
+</div>
+
+<!-- INSTRUCTIONS -->
+<div class="screen" id="instructionScreen">
+  <div class="inst-card">
+    <h2>READY TO START?</h2>
+    <div class="inst-grid">
+      <div class="inst-item"><div class="val">30</div><div class="lbl">Questions</div></div>
+      <div class="inst-item"><div class="val">30s</div><div class="lbl">Per Question</div></div>
+      <div class="inst-item"><div class="val">+1/+2</div><div class="lbl">Correct</div></div>
+      <div class="inst-item"><div class="val">−0.25</div><div class="lbl">Wrong</div></div>
+    </div>
+    <div class="warn-banner">
+      <strong>⛔ CRITICAL WARNING:</strong> Once you click "Start Exam", the system will monitor your browser tab. <strong>Any tab switch or window change will immediately and permanently terminate your exam</strong> and your current score will be recorded. You will NOT be allowed to retake.
+    </div>
+    <button class="btn-start" id="btnStart">▶ START EXAM</button>
+  </div>
+</div>
+
+<!-- EXAM -->
+<div class="screen" id="examScreen">
+  <div class="top-bar">
+    <div class="brand">EG EXAM</div>
+    <div class="exam-info" id="topBarInfo">—</div>
+  </div>
+  <div class="exam-wrapper">
+    <div class="progress-header">
+      <div class="q-counter">Q <span id="qNum">1</span> / 30</div>
+      <div class="score-live">Score: <span id="liveScore">0</span></div>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="timer-wrap">
+      <div class="timer-ring">
+        <svg width="80" height="80" viewBox="0 0 80 80">
+          <circle class="bg" cx="40" cy="40" r="35"/>
+          <circle class="progress" id="timerCircle" cx="40" cy="40" r="35"/>
+        </svg>
+        <div class="timer-num" id="timerNum">30</div>
+      </div>
+    </div>
+    <div class="q-card">
+      <div class="q-meta">
+        <span class="q-badge" id="qBadge">Simple</span>
+        <span class="q-marks" id="qMarks">+1 mark</span>
+      </div>
+      <div class="q-text" id="qText"></div>
+      <div class="options-list" id="optionsList"></div>
+    </div>
+    <button class="btn-next" id="btnNext" disabled>SELECT AN ANSWER TO CONTINUE</button>
+    <p class="negative-note">Wrong answer deducts 0.25 marks · Unanswered = 0 marks</p>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="screen" id="resultScreen">
+  <div class="result-card">
+    <h2>EXAM COMPLETE</h2>
+    <div id="resultName" style="color:var(--muted);font-size:0.9rem;margin-bottom:4px;"></div>
+    <div id="resultUSN" style="font-family:'Share Tech Mono',monospace;font-size:0.85rem;color:var(--accent);"></div>
+    <div class="result-score" id="resultScore">0 <span class="max">/ 44</span></div>
+    <div class="result-breakdown">
+      <div class="rb-item correct"><div class="rv" id="rbCorrect">0</div><div class="rl">Correct</div></div>
+      <div class="rb-item wrong"><div class="rv" id="rbWrong">0</div><div class="rl">Wrong</div></div>
+      <div class="rb-item skip"><div class="rv" id="rbSkip">0</div><div class="rl">Skipped</div></div>
+    </div>
+    <p class="result-msg">Your results have been recorded. Thank you for taking the Engineering Graphics exam. You may now close this window.</p>
+  </div>
+</div>
+
+<!-- TERMINATED -->
+<div class="screen" id="terminatedScreen">
+  <div class="term-card">
+    <div class="term-icon">⛔</div>
+    <h2>EXAM TERMINATED</h2>
+    <p>A tab switch / window change was detected.<br/><br/>Your exam has been <strong style="color:var(--red)">permanently terminated</strong> and your current score has been recorded.<br/><br/>You are <strong>not allowed to retake</strong> this exam. Please contact your examiner if you believe this is an error.</p>
+  </div>
+</div>
+
+<a href="admin.html" class="admin-float" target="_blank">Examiner Portal →</a>
+
+<script>
+// ═══════════════════════════════════════════════
+// QUESTION BANK
+// ═══════════════════════════════════════════════
+const QUESTIONS = [
+  {id:1,text:"Which pencil grade is used for drawing visible outlines in engineering drawing?",opts:["HB","2H","4H","B"],ans:0,type:"simple",marks:1},
+  {id:2,text:"What is the full form of BIS in engineering drawing standards?",opts:["Bureau of Indian Standards","Board of Indian Specifications","Bureau of International Standards","Board of Indian Standards (Bombay)"],ans:0,type:"simple",marks:1},
+  {id:3,text:"A T-square is primarily used to draw _____ lines.",opts:["Vertical","Horizontal","Inclined","Curved"],ans:1,type:"simple",marks:1},
+  {id:4,text:"Which A-series sheet size has dimensions 594 × 841 mm?",opts:["A0","A1","A2","A3"],ans:1,type:"simple",marks:1},
+  {id:5,text:"In the unidirectional dimensioning system, all dimension numerals are read from:",opts:["Right side only","Top of the sheet only","Bottom of the drawing sheet","Left side only"],ans:2,type:"simple",marks:1},
+  {id:6,text:"A plain scale can represent a maximum of _____ units.",opts:["One","Two","Three","Four"],ans:1,type:"simple",marks:1},
+  {id:7,text:"A diagonal scale is used to read up to _____ units simultaneously.",opts:["One","Two","Three","Four"],ans:2,type:"complex",marks:2},
+  {id:8,text:"A road of 5 m actual length is drawn as 10 cm on paper. The Representative Fraction (RF) is:",opts:["1/50","1/500","1/5000","1/50000"],ans:0,type:"complex",marks:2},
+  {id:9,text:"A vernier scale is used when measurements require accuracy up to:",opts:["1 mm","0.1 mm","A fraction of the smallest division of the main scale","10 mm"],ans:2,type:"complex",marks:2},
+  {id:10,text:"Single-stroke lettering in engineering drawing means:",opts:["Letters written with one single stroke without lifting the pencil","Letters of uniform thickness drawn with a consistent stroke width","Letters written with a ruling pen","Letters with decorative strokes"],ans:1,type:"simple",marks:1},
+  {id:11,text:"The recommended height-to-width ratio for capital letters in BIS engineering drawing is approximately:",opts:["5:3","7:5","1:1","3:2"],ans:1,type:"complex",marks:2},
+  {id:12,text:"A point is situated in the 3rd quadrant. Its front view will be _____ the XY line and top view will be _____ the XY line.",opts:["Above, Above","Below, Below","Above, Below","Below, Above"],ans:1,type:"complex",marks:2},
+  {id:13,text:"In first angle projection, the object is placed in which quadrant?",opts:["First","Second","Third","Fourth"],ans:0,type:"simple",marks:1},
+  {id:14,text:"The reference line separating HP and VP in orthographic projection is called:",opts:["Ground line","XY line","Projection line","Horizon line"],ans:1,type:"simple",marks:1},
+  {id:15,text:"A line parallel to HP and perpendicular to VP will appear in its true length in:",opts:["Front view","Top view","Side view","Auxiliary view"],ans:1,type:"complex",marks:2},
+  {id:16,text:"The trace of a straight line on the Horizontal Plane is called:",opts:["Vertical Trace (VT)","Horizontal Trace (HT)","Auxiliary Trace","Profile Trace"],ans:1,type:"simple",marks:1},
+  {id:17,text:"A line is inclined at 30° to HP and parallel to VP. Its front view makes an angle of _____ with XY.",opts:["0°","30°","60°","90°"],ans:1,type:"complex",marks:2},
+  {id:18,text:"A circular plane inclined to VP and parallel to HP will appear as _____ in the front view.",opts:["Circle","Ellipse","Line","Rectangle"],ans:2,type:"complex",marks:2},
+  {id:19,text:"A square plane perpendicular to both HP and VP will appear as a _____ in both views.",opts:["Square","Rectangle","Line","Point"],ans:2,type:"complex",marks:2},
+  {id:20,text:"A regular hexagon kept parallel to HP will show its true shape in which view?",opts:["Front view","Top view","Side view","Auxiliary view"],ans:1,type:"simple",marks:1},
+  {id:21,text:"A cylinder with its axis perpendicular to HP will appear as a _____ in the top view.",opts:["Rectangle","Circle","Ellipse","Triangle"],ans:1,type:"simple",marks:1},
+  {id:22,text:"A pentagonal prism rests on its base on HP with its axis perpendicular to HP. How many rectangular faces are visible in the front view?",opts:["2","3","4","5"],ans:1,type:"complex",marks:2},
+  {id:23,text:"When a cone's axis is inclined to HP and parallel to VP, the front view of the cone appears as:",opts:["A right triangle","An ellipse","A circle","An inclined triangle"],ans:3,type:"complex",marks:2},
+  {id:24,text:"A square pyramid has its apex pointing upward with its base on HP. The top view will show:",opts:["Only the base square","Apex projected as a point at center","Base square with lines joining all corners to the center","A circle"],ans:2,type:"simple",marks:1},
+  {id:25,text:"When a cutting plane cuts a cylinder parallel to its axis, the true shape of the section obtained is:",opts:["Circle","Ellipse","Rectangle","Parabola"],ans:2,type:"simple",marks:1},
+  {id:26,text:"A cone is cut by a plane parallel to one of its generators (slant side). The section obtained is a:",opts:["Parabola","Hyperbola","Ellipse","Circle"],ans:0,type:"complex",marks:2},
+  {id:27,text:"The sectioned (cut) area in an engineering drawing is represented by:",opts:["Dotted lines","Hatching lines at 45°","Chain lines","Thick continuous lines"],ans:1,type:"simple",marks:1},
+  {id:28,text:"In CAD software, which command is used to remove unwanted portions of a line up to a boundary edge?",opts:["ERASE","TRIM","BREAK","DELETE"],ans:1,type:"simple",marks:1},
+  {id:29,text:"Absolute coordinates in a CAD drawing are always measured from:",opts:["The last point entered","The origin (0,0)","The center of the drawing area","Any user-defined reference point"],ans:1,type:"simple",marks:1},
+  {id:30,text:"CollabCAD, a free CAD software used in Indian educational institutions, was developed by:",opts:["ISRO","NIC (National Informatics Centre)","IIT Bombay","DRDO"],ans:1,type:"complex",marks:2},
+];
+
+const MAX_SCORE = QUESTIONS.reduce((a,q)=>a+q.marks,0);
+const TIMER_SECS = 30;
+const CIRCUMFERENCE = 2 * Math.PI * 35; // ~219.9
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let student = {};
+let shuffled = [];
+let currentIdx = 0;
+let score = 0;
+let correct = 0, wrong = 0, skipped = 0;
+let selectedOpt = null;
+let timerInterval = null;
+let timeLeft = TIMER_SECS;
+let terminated = false;
+let examStarted = false;
+let answersLog = [];
+
+// ═══════════════════════════════════════════════
+// STORAGE HELPERS  (localStorage key = "eg_results")
+// ═══════════════════════════════════════════════
+function saveResult(entry){
+  let results = JSON.parse(localStorage.getItem('eg_results')||'[]');
+  results.push(entry);
+  localStorage.setItem('eg_results', JSON.stringify(results));
+}
+function hasAttempted(usn){
+  let results = JSON.parse(localStorage.getItem('eg_results')||'[]');
+  return results.some(r=>r.usn.toLowerCase()===usn.toLowerCase());
+}
+
+// ═══════════════════════════════════════════════
+// SCREEN SWITCHING
+// ═══════════════════════════════════════════════
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ═══════════════════════════════════════════════
+// REGISTER
+// ═══════════════════════════════════════════════
+const consent = document.getElementById('consent');
+const btnReg  = document.getElementById('btnRegister');
+consent.addEventListener('change',()=>btnReg.disabled=!consent.checked);
+
+btnReg.addEventListener('click',()=>{
+  const name  = document.getElementById('stuName').value.trim();
+  const usn   = document.getElementById('stuUSN').value.trim().toUpperCase();
+  const email = document.getElementById('stuEmail').value.trim();
+  if(!name||!usn||!email){alert('Please fill all fields.');return;}
+  if(!/\S+@\S+\.\S+/.test(email)){alert('Enter a valid email address.');return;}
+  if(hasAttempted(usn)){
+    alert('⛔ USN '+usn+' has already attempted this exam. Retakes are not allowed.');
+    return;
+  }
+  student={name,usn,email};
+  show('instructionScreen');
+});
+
+// ═══════════════════════════════════════════════
+// START EXAM
+// ═══════════════════════════════════════════════
+document.getElementById('btnStart').addEventListener('click',()=>{
+  shuffled = [...QUESTIONS].sort(()=>Math.random()-0.5);
+  // shuffle options within each question too
+  shuffled = shuffled.map(q=>{
+    const order=[0,1,2,3].sort(()=>Math.random()-0.5);
+    return {
+      ...q,
+      opts: order.map(i=>q.opts[i]),
+      ans:  order.indexOf(q.ans)
+    };
+  });
+  currentIdx=0; score=0; correct=0; wrong=0; skipped=0; answersLog=[];
+  examStarted=true;
+  document.getElementById('topBarInfo').textContent=student.usn+' · '+student.name;
+  show('examScreen');
+  loadQuestion();
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  window.addEventListener('blur', onWindowBlur);
+});
+
+// ═══════════════════════════════════════════════
+// TAB SWITCH DETECTION
+// ═══════════════════════════════════════════════
+function onVisibilityChange(){
+  if(document.hidden && examStarted && !terminated) terminate();
+}
+function onWindowBlur(){
+  if(examStarted && !terminated) terminate();
+}
+function terminate(){
+  terminated=true; examStarted=false;
+  clearInterval(timerInterval);
+  finishExam(true);
+  show('terminatedScreen');
+}
+
+// ═══════════════════════════════════════════════
+// QUESTION LOADER
+// ═══════════════════════════════════════════════
+function loadQuestion(){
+  if(currentIdx>=shuffled.length){finishExam(false);return;}
+  const q=shuffled[currentIdx];
+  selectedOpt=null;
+
+  // progress
+  document.getElementById('qNum').textContent=currentIdx+1;
+  document.getElementById('progressFill').style.width=((currentIdx/30)*100)+'%';
+  document.getElementById('liveScore').textContent=score.toFixed(2);
+
+  // badge
+  const badge=document.getElementById('qBadge');
+  badge.textContent=q.type==='complex'?'Complex':'Simple';
+  badge.className='q-badge '+(q.type==='complex'?'complex':'simple');
+  document.getElementById('qMarks').textContent='+'+q.marks+' mark'+(q.marks>1?'s':'');
+
+  // question text
+  document.getElementById('qText').textContent=q.text;
+
+  // options
+  const ol=document.getElementById('optionsList');
+  ol.innerHTML='';
+  const labels=['A','B','C','D'];
+  q.opts.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='option-btn';
+    btn.innerHTML=`<span class="opt-label">${labels[i]}</span>${opt}`;
+    btn.addEventListener('click',()=>selectOption(i,btn));
+    ol.appendChild(btn);
+  });
+
+  // next button
+  const btnNext=document.getElementById('btnNext');
+  btnNext.disabled=true;
+  btnNext.textContent='SELECT AN ANSWER TO CONTINUE';
+
+  // timer
+  startTimer();
+}
+
+function selectOption(idx,btnEl){
+  if(selectedOpt!==null) return;
+  selectedOpt=idx;
+  document.querySelectorAll('.option-btn').forEach(b=>b.classList.remove('selected'));
+  btnEl.classList.add('selected');
+  const btnNext=document.getElementById('btnNext');
+  btnNext.disabled=false;
+  btnNext.textContent='NEXT QUESTION →';
+}
+
+// ═══════════════════════════════════════════════
+// TIMER
+// ═══════════════════════════════════════════════
+function startTimer(){
+  clearInterval(timerInterval);
+  timeLeft=TIMER_SECS;
+  updateTimerUI();
+  timerInterval=setInterval(()=>{
+    timeLeft--;
+    updateTimerUI();
+    if(timeLeft<=0){clearInterval(timerInterval);autoSubmit();}
+  },1000);
+}
+function updateTimerUI(){
+  document.getElementById('timerNum').textContent=timeLeft;
+  const circle=document.getElementById('timerCircle');
+  const pct=timeLeft/TIMER_SECS;
+  const offset=CIRCUMFERENCE-(pct*CIRCUMFERENCE);
+  circle.style.strokeDashoffset=offset;
+  if(timeLeft<=10) circle.style.stroke='var(--red)';
+  else if(timeLeft<=20) circle.style.stroke='var(--yellow)';
+  else circle.style.stroke='var(--accent)';
+  document.getElementById('timerNum').style.color=timeLeft<=10?'var(--red)':timeLeft<=20?'var(--yellow)':'var(--text)';
+}
+function autoSubmit(){
+  // no answer selected → skipped
+  recordAnswer(null);
+  nextQuestion();
+}
+
+// ═══════════════════════════════════════════════
+// NEXT
+// ═══════════════════════════════════════════════
+document.getElementById('btnNext').addEventListener('click',()=>{
+  if(selectedOpt===null) return;
+  clearInterval(timerInterval);
+  recordAnswer(selectedOpt);
+  nextQuestion();
+});
+
+function recordAnswer(chosen){
+  const q=shuffled[currentIdx];
+  let result='skipped';
+  if(chosen===null){skipped++; result='skipped';}
+  else if(chosen===q.ans){correct++;score+=q.marks;result='correct';}
+  else{wrong++;score=Math.max(0,score-0.25);result='wrong';}
+  answersLog.push({qid:q.id,qtext:q.text,correctAns:q.opts[q.ans],chosen:chosen!==null?q.opts[chosen]:null,result});
+}
+
+function nextQuestion(){
+  currentIdx++;
+  if(currentIdx>=shuffled.length){finishExam(false);}
+  else{loadQuestion();}
+}
+
+// ═══════════════════════════════════════════════
+// FINISH
+// ═══════════════════════════════════════════════
+function finishExam(wasTerminated){
+  examStarted=false;
+  clearInterval(timerInterval);
+  document.removeEventListener('visibilitychange',onVisibilityChange);
+  window.removeEventListener('blur',onWindowBlur);
+
+  const entry={
+    name:student.name,
+    usn:student.usn,
+    email:student.email,
+    score:parseFloat(score.toFixed(2)),
+    correct,wrong,skipped,
+    terminated:wasTerminated,
+    timestamp:new Date().toISOString(),
+    answers:answersLog
+  };
+  saveResult(entry);
+
+  if(!wasTerminated){
+    document.getElementById('resultName').textContent=student.name;
+    document.getElementById('resultUSN').textContent=student.usn;
+    document.getElementById('resultScore').innerHTML=score.toFixed(2)+' <span class="max">/ '+MAX_SCORE+'</span>';
+    document.getElementById('rbCorrect').textContent=correct;
+    document.getElementById('rbWrong').textContent=wrong;
+    document.getElementById('rbSkip').textContent=skipped;
+    show('resultScreen');
+  }
+}
+</script>
+</body>
+</html>
